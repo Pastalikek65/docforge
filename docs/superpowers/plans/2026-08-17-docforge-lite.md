@@ -6,7 +6,7 @@
 
 **Architecture:** Pure Go `net/http` server. On boot and on every fsnotify change, the docs directory is scanned into an immutable `*site.Tree` and a search index, swapped atomically under an `RWMutex`. All CSS/JS/favicon embedded via `go:embed`. WebSocket hub broadcasts `{"type":"reload"}` after each swap.
 
-**Tech Stack:** Go 1.24 · goldmark v1.8.x + goldmark-highlighting v2 (chroma v2) · gorilla/websocket v1.5.x · fsnotify v1.10.x · gopkg.in/yaml.v3 · html/template · standard library `net/http`.
+**Tech Stack:** Go 1.24 · goldmark v1.8.5 + goldmark-highlighting v2.0.0-20230729083705 (chroma v2.20.0 — v2.27.0 rejected: requires Go 1.25 toolchain) · gorilla/websocket v1.5.3 · fsnotify v1.10.1 · gopkg.in/yaml.v3 · html/template · standard library `net/http`.
 
 **Spec:** `docs/superpowers/specs/2026-08-17-docforge-lite-design.md`
 
@@ -33,7 +33,7 @@
 - Create: `assets/style.css`, `assets/app.js`, `assets/favicon.svg`
 
 - [ ] **Step 1: go.mod + deps**
-  Run `go mod init github.com/Pastalikek65/docforge`, then `go get` pinned versions: goldmark@v1.8.5, goldmark-highlighting/v2@latest (resolves v2.x), chroma/v2@v2.27.0, gorilla/websocket@v1.5.3, fsnotify/fsnotify@v1.10.1, yaml.v3@v3.0.1.
+  Run `go mod init github.com/Pastalikek65/docforge`, then `go get` pinned versions: goldmark@v1.8.5, goldmark-highlighting/v2@latest (resolves pseudo-version v2.0.0-20230729083705-37449abec8cc — no tags exist), chroma/v2@v2.20.0, gorilla/websocket@v1.5.3, fsnotify/fsnotify@v1.10.1, yaml.v3@v3.0.1. Use `GOTOOLCHAIN=local` (chroma newer than v2.20 demands Go 1.25).
 
 - [ ] **Step 2: Failing embed test**
 
