@@ -32,10 +32,7 @@ func (c *client) readPump(unregister chan<- *client) {
 		}
 	}
 	_ = c.conn.Close()
-	select {
-	case unregister <- c:
-	default:
-	}
+	unregister <- c
 }
 
 type Hub struct {
