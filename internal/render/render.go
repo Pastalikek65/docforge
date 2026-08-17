@@ -58,7 +58,10 @@ func (r *Renderer) Page(w http.ResponseWriter, req *http.Request, data PageData)
 	_ = r.page.Execute(w, view)
 }
 
-func (r *Renderer) NotFound(w http.ResponseWriter, req *http.Request, tree *site.Node, liveReload bool) {
+func (r *Renderer) NotFound(w http.ResponseWriter, req *http.Request, siteTitle string, tree *site.Node, liveReload bool) {
+	if siteTitle == "" {
+		siteTitle = "Documentation"
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusNotFound)
 	view := struct {
@@ -67,7 +70,7 @@ func (r *Renderer) NotFound(w http.ResponseWriter, req *http.Request, tree *site
 		Sidebar    template.HTML
 		LiveReload bool
 	}{
-		SiteTitle:  "Documentation",
+		SiteTitle:  siteTitle,
 		Path:       req.URL.Path,
 		Sidebar:    template.HTML(RenderSidebar(tree, "")),
 		LiveReload: liveReload,

@@ -187,7 +187,7 @@ func (s *Server) handlePage(w http.ResponseWriter, r *http.Request, path string)
 
 	entry, found := snap.pages[urlPath]
 	if !found {
-		s.renderer.NotFound(w, r, snap.tree, s.cfg.LiveReload)
+		s.renderer.NotFound(w, r, s.cfg.Title, snap.tree, s.cfg.LiveReload)
 		return
 	}
 	s.renderer.Page(w, r, render.PageData{

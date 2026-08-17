@@ -91,7 +91,7 @@ func TestRenderNotFound(t *testing.T) {
 	r := New("DocForge")
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/missing/page", nil)
-	r.NotFound(rec, req, testTree(), false)
+	r.NotFound(rec, req, "DocForge", testTree(), false)
 
 	if rec.Code != 404 {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -109,7 +109,7 @@ func TestRenderNotFoundEscapesPath(t *testing.T) {
 	r := New("DocForge")
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/<b>bad</b>", nil)
-	r.NotFound(rec, req, testTree(), false)
+	r.NotFound(rec, req, "DocForge", testTree(), false)
 	body := rec.Body.String()
 	if strings.Contains(body, "<b>bad</b>") {
 		t.Fatal("404 did not escape path")

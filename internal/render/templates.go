@@ -53,7 +53,7 @@ const notFoundTemplate = `<!DOCTYPE html>
 <body{{if .LiveReload}} data-livereload="1"{{end}}>
 <div class="df-layout">
   <aside class="df-sidebar">
-    <a class="df-brand" href="/">Documentation</a>
+    <a class="df-brand" href="/">{{.SiteTitle}}</a>
     <nav>{{.Sidebar}}</nav>
   </aside>
   <div class="df-main">
