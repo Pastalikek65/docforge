@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Pastalikek65/docforge/internal/markdownx"
 	"github.com/Pastalikek65/docforge/internal/site"
 )
 
@@ -45,10 +46,12 @@ func (r *Renderer) Page(w http.ResponseWriter, req *http.Request, data PageData)
 		PageData
 		Sidebar template.HTML
 		Crumbs  []Crumb
+		CodeCSS template.CSS
 	}{
 		PageData: data,
 		Sidebar:  template.HTML(RenderSidebar(data.Tree, data.ActivePath)),
 		Crumbs:   Crumbs(data.ActivePath),
+		CodeCSS:  template.CSS(markdownx.ChromaCSS()),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)

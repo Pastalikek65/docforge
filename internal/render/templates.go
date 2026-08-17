@@ -9,6 +9,7 @@ const pageTemplate = `<!DOCTYPE html>
 {{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
 <link rel="icon" type="image/svg+xml" href="/-/assets/favicon.svg">
 <link rel="stylesheet" href="/-/assets/style.css">
+<style>{{.CodeCSS}}</style>
 </head>
 <body{{if .LiveReload}} data-livereload="1"{{end}}>
 <div class="df-layout">

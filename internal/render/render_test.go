@@ -63,6 +63,9 @@ func TestRenderPage(t *testing.T) {
 	if !strings.Contains(body, `href="/guide/install"`) {
 		t.Error("sidebar link to current page missing")
 	}
+	if !strings.Contains(body, ".chroma") {
+		t.Error("chroma code CSS not injected")
+	}
 }
 
 func TestRenderPageEscapesUserContent(t *testing.T) {
