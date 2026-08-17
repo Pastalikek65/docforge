@@ -45,9 +45,9 @@ func readMessage(t *testing.T, conn *websocket.Conn, timeout time.Duration) (str
 	return string(msg), err
 }
 
-func waitClients(t *testing.T, h *Hub, want int, timeout time.Duration) {
+func waitClients(t *testing.T, h *Hub, want int) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
+	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		if h.ClientCount() == want {
 			return
@@ -66,7 +66,7 @@ func TestHubBroadcastsReloadToAllClients(t *testing.T) {
 	defer func() { _ = c1.Close() }()
 	c2 := dial(t, url)
 	defer func() { _ = c2.Close() }()
-	waitClients(t, h, 2, 5*time.Second)
+	waitClients(t, h, 2)
 
 	h.Reload()
 
@@ -88,10 +88,10 @@ func TestHubSurvivesClientDrop(t *testing.T) {
 
 	c1 := dial(t, url)
 	c2 := dial(t, url)
-	waitClients(t, h, 2, 5*time.Second)
+	waitClients(t, h, 2)
 
 	_ = c1.Close()
-	waitClients(t, h, 1, 5*time.Second)
+	waitClients(t, h, 1)
 
 	h.Reload()
 	msg, err := readMessage(t, c2, 5*time.Second)
@@ -137,7 +137,7 @@ func TestSlowClientDroppedNotBlocking(t *testing.T) {
 	defer func() { _ = slow.Close() }()
 	fast := dial(t, url)
 	defer func() { _ = fast.Close() }()
-	waitClients(t, h, 2, 5*time.Second)
+	waitClients(t, h, 2)
 
 	// slow client reads nothing; flood beyond the per-client buffer.
 	// Semantics: the fast client may miss some messages, but Reload must

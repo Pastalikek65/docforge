@@ -36,18 +36,19 @@ func TestBuildIndex(t *testing.T) {
 		t.Fatalf("entries = %d, want 2: %+v", len(entries), entries)
 	}
 
-	var home, setup *Entry
+	homeIdx, setupIdx := -1, -1
 	for i := range entries {
 		switch entries[i].Path {
 		case "":
-			home = &entries[i]
+			homeIdx = i
 		case "guide/setup":
-			setup = &entries[i]
+			setupIdx = i
 		}
 	}
-	if home == nil || setup == nil {
+	if homeIdx == -1 || setupIdx == -1 {
 		t.Fatalf("missing entries: %+v", entries)
 	}
+	home, setup := entries[homeIdx], entries[setupIdx]
 	if home.Title != "Home" {
 		t.Errorf("home title = %q", home.Title)
 	}

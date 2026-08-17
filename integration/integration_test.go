@@ -98,10 +98,10 @@ func waitUp(t *testing.T, baseURL string, timeout time.Duration) {
 	t.Fatalf("server did not come up at %s", baseURL)
 }
 
-func startServer(t *testing.T, docsDir, title string) *liveServer {
+func startServer(t *testing.T, docsDir string) *liveServer {
 	t.Helper()
 	port := freePort(t)
-	cmd := exec.Command(binPath, "--dir", docsDir, "--bind", "127.0.0.1", "--port", port, "--title", title)
+	cmd := exec.Command(binPath, "--dir", docsDir, "--bind", "127.0.0.1", "--port", port, "--title", "E2E Docs")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {
@@ -151,7 +151,7 @@ func get(t *testing.T, url string) (int, string) {
 
 func TestServesRenderedMarkdown(t *testing.T) {
 	docs := makeDocs(t)
-	s := startServer(t, docs, "E2E Docs")
+	s := startServer(t, docs)
 
 	code, body := get(t, s.baseURL+"/guide/setup")
 	if code != 200 {
@@ -186,7 +186,7 @@ func TestServesRenderedMarkdown(t *testing.T) {
 
 func TestLiveReloadOnFileModify(t *testing.T) {
 	docs := makeDocs(t)
-	s := startServer(t, docs, "E2E Docs")
+	s := startServer(t, docs)
 
 	d := websocket.Dialer{HandshakeTimeout: 5 * time.Second}
 	conn, _, err := d.Dial(s.wsURL, nil)
@@ -214,7 +214,7 @@ func TestLiveReloadOnFileModify(t *testing.T) {
 
 func TestLiveReloadOnFileCreateAndDelete(t *testing.T) {
 	docs := makeDocs(t)
-	s := startServer(t, docs, "E2E Docs")
+	s := startServer(t, docs)
 
 	d := websocket.Dialer{HandshakeTimeout: 5 * time.Second}
 	conn, _, err := d.Dial(s.wsURL, nil)
@@ -246,7 +246,7 @@ func TestLiveReloadOnFileCreateAndDelete(t *testing.T) {
 		t.Fatalf("no reload on delete: %v", err)
 	}
 	waitForStatus(t, s.baseURL+"/brand-new", 404, 15*time.Second)
-	code, body = get(t, s.baseURL+"/")
+	_, body = get(t, s.baseURL+"/")
 	if strings.Contains(body, `href="/brand-new"`) {
 		t.Error("deleted page still in sidebar")
 	}
@@ -254,7 +254,7 @@ func TestLiveReloadOnFileCreateAndDelete(t *testing.T) {
 
 func TestSearchIndexReflectsChanges(t *testing.T) {
 	docs := makeDocs(t)
-	s := startServer(t, docs, "E2E Docs")
+	s := startServer(t, docs)
 
 	_, body := get(t, s.baseURL+"/-/search.json")
 	if strings.Contains(body, "ZANZIBAR_TOKEN") {
@@ -300,7 +300,7 @@ func TestSearchIndexReflectsChanges(t *testing.T) {
 
 func TestGracefulShutdown(t *testing.T) {
 	docs := makeDocs(t)
-	s := startServer(t, docs, "E2E Docs")
+	s := startServer(t, docs)
 
 	if err := s.cmd.Process.Signal(os.Interrupt); err != nil {
 		t.Fatal(err)
