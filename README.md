@@ -1,107 +1,106 @@
-# DocForge-Lite
+# docforge
 
-A single-binary Markdown documentation server. Serve a directory of `.md`
-files as a styled HTML site with automatic sidebar navigation, built-in
-client-side search, and live reload over WebSockets — no Node.js, no Python,
-no config files, no runtime dependencies.
+One binary, one folder of markdown files, a working docs site.
 
-## Why
+`docforge` scans a directory of `.md` files and serves them as styled HTML.
+Sidebar navigation builds itself from the folder layout, search runs entirely
+in the browser, and saving a file reloads every open tab over a WebSocket.
+The CSS, JS and favicon are compiled into the binary, so there is nothing else
+to ship.
 
-Docs generators like MkDocs and Docusaurus drag in heavy toolchains. DocForge
-compiles to one static binary with the CSS/JS/favicon embedded inside it.
-Copy the binary, point it at a folder, done.
+I built this because MkDocs and Docusaurus both wanted a toolchain installed
+before I could look at my own notes. This compiles to a static 12 MB
+executable and runs on a NAS, a Raspberry Pi, or a proot jail.
 
 ## Quickstart
 
-```bash
-# from source
-make build
-./bin/docforge --dir ./docs --port 8080
-
-# or directly with go
-go run ./cmd/docforge --dir ./docs
+```console
+$ git clone https://github.com/Pastalikek65/docforge && cd docforge
+$ make build
+$ ./bin/docforge --dir ./docs --port 8080
 ```
 
-Open http://127.0.0.1:8080 and edit your markdown — the browser reloads
-itself on every save.
+Open http://127.0.0.1:8080. Edit a file and watch the page reload itself.
 
-## CLI flags
+The `testdata/docs` directory has a few pages to look at if you don't have
+docs handy.
 
-| Flag | Env var | Default | Description |
-|------|---------|---------|-------------|
-| `--dir` | `DOCFORGE_DIR` | `./docs` | directory of markdown files |
-| `--bind` | `DOCFORGE_BIND` | `127.0.0.1` | listen address (use `0.0.0.0` to expose) |
+## Flags
+
+| flag | env | default | meaning |
+|------|-----|---------|---------|
+| `--dir` | `DOCFORGE_DIR` | `./docs` | where the markdown lives |
+| `--bind` | `DOCFORGE_BIND` | `127.0.0.1` | listen address; pass `0.0.0.0` to expose it |
 | `--port` | `DOCFORGE_PORT` | `8080` | listen port |
-| `--title` | `DOCFORGE_TITLE` | `Documentation` | sidebar brand / page title |
-| `--no-livereload` | `DOCFORGE_NO_LIVERELOAD` | off | disable file watcher + WebSocket reload |
+| `--title` | `DOCFORGE_TITLE` | `Documentation` | sidebar brand |
+| `--no-livereload` | `DOCFORGE_NO_LIVERELOAD=1` | off | skip the file watcher |
 
-Flags override env vars; env vars override defaults.
+Flags win over env vars.
 
-## Frontmatter
+## Writing pages
 
-Each page may start with a YAML frontmatter block:
+Pages can start with YAML frontmatter:
 
 ```markdown
 ---
-title: My Page        # sidebar label (fallback: first # heading, then filename)
-description: Summary  # meta description + intro line above the article
-order: 2              # explicit position in sidebar (lower first)
-draft: true           # excluded from navigation, search and routing
+title: My Page      # sidebar label; falls back to the first heading, then the filename
+description: What this page is about
+order: 2            # lower sorts first; pages without order sort after by title
+draft: true         # not shown anywhere: not in nav, not in search, not routable
 ---
 ```
 
-Missing or malformed frontmatter is tolerated — the page renders with
+Broken frontmatter does not crash anything. The page just renders with
 defaults.
 
-## Docs directory conventions
+Folders become sections. A section's `index.md` is its landing page, and
+files starting with `.` or `_` are ignored. URLs are clean (`/guide/setup`),
+but `/guide/setup.md` works too.
 
-- `index.md` becomes the landing page of the root or of its section.
-- Folders become collapsible sidebar sections, named after their `index.md`
-  title (or the humanized folder name).
-- Pages sort by `order` frontmatter, then alphabetically by title.
-- Files/dirs starting with `.` or `_` are ignored. `.markdown` works too.
-- Links are clean and extensionless: `/guide/setup` (`.md` also accepted).
+## What you get out of the box
 
-## Features
+GitHub Flavored Markdown: tables, strikethrough, task lists, autolinks. Code
+fences are highlighted with chroma using the GitHub palette, and headings get
+hover anchors you can link to.
 
-- **GitHub Flavored Markdown**: tables, strikethrough, task lists, autolinks,
-  plus fenced code blocks with syntax highlighting (chroma, GitHub theme).
-- **Automatic navigation**: sidebar tree built from the folder hierarchy,
-  active-page highlighting, breadcrumbs, heading anchors on hover.
-- **Client-side search**: press `/` (or Ctrl+K) for the search overlay.
-  A JSON index is rebuilt on every change; matching ranks title > headings >
-  body. Zero external JS.
-- **Live reload**: fsnotify watcher (100 ms debounce) → WebSocket broadcast →
-  the browser reloads and restores scroll position. The client reconnects
-  with backoff across server restarts.
-- **Single binary**: all assets embedded via `go:embed`. `CGO_ENABLED=0`
-  builds are fully static.
+Search is a `/` or Ctrl+K away. The server writes a small JSON index on every
+rebuild and the browser ranks results title > heading > body. No third-party
+JS anywhere.
 
-## Endpoints
+Live reload debounces filesystem events at 100 ms, rebuilds the tree, and
+tells every connected browser to reload. The client keeps scroll position and
+reconnects with backoff, so restarting the server does not strand anyone.
 
-| Route | Purpose |
-|-------|---------|
+## Internals
+
+| route | what it serves |
+|-------|----------------|
 | `/`, `/a/b` | rendered pages |
-| `/-/assets/{style.css,app.js,favicon.svg}` | embedded assets (ETag + 1h cache) |
-| `/-/search.json` | search index |
-| `/-/ws` | live-reload WebSocket |
+| `/-/assets/*` | embedded css/js/favicon, ETag + 1h cache |
+| `/-/search.json` | the search index |
+| `/-/ws` | the reload WebSocket |
 
-## Build
+Every change swaps an immutable snapshot under an RWMutex; the serve path
+never touches disk.
 
-```bash
-make build        # bin/docforge (static, CGO off)
-make test         # unit + integration suites
-make vet
-make lint         # golangci-lint
-make cross        # bin/docforge-linux-{arm64,amd64}
+## Building from source
+
+```console
+$ make test     # 10 packages, includes an integration suite driving the real binary
+$ make lint     # golangci-lint v2
+$ make cross    # bin/docforge-linux-{arm64,amd64}, both fully static
 ```
 
-Verify a static binary: `file bin/docforge` → `statically linked`.
+`file bin/docforge` should say `statically linked`. Go 1.24+.
 
-## Limitations
+## Where it won't help
 
-- Single user, local-network tool: no authentication, no write API.
-- No static-site export (it's a server, not a generator).
-- One theme (light/dark follow `prefers-color-scheme`).
-- Rebuild is all-or-nothing on each change — fine for documentation-sized
-  trees, not for book-length corpora.
+No auth and no write API, so keep it off the public internet or put a proxy
+in front. There is no static export; if you need a generated site, MkDocs is
+still the right tool. One theme, tracking your OS dark mode. And rebuilds are
+all-or-nothing, which is fine for a few hundred pages and wasteful beyond
+that.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
